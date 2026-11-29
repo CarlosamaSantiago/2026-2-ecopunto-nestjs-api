@@ -4,7 +4,10 @@ import { User } from '../users/entities/user.entity.js';
 import { AuthService } from './auth.service.js';
 import { Auth } from './decorators/auth.decorator.js';
 import { GetUser } from './decorators/get-user.decorator.js';
-import { AuthResponseDto } from './dto/auth-response.dto.js';
+import {
+  AuthResponseDto,
+  TwoFactorSetupResponse,
+} from './dto/auth-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { TwoFactorCodeDto, VerifyTwoFactorDto } from './dto/two-factor.dto.js';
@@ -61,6 +64,7 @@ export class AuthController {
   @Post('2fa/setup')
   @Auth()
   @ApiOperation({ summary: 'Genera secreto + QR para Google Authenticator' })
+  @ApiOkResponse({ type: TwoFactorSetupResponse })
   setupTwoFactor(@GetUser() user: User) {
     return this.authService.setupTwoFactor(user);
   }
