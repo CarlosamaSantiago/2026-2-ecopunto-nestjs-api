@@ -1,6 +1,12 @@
-import { Injectable, NotImplementedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { isUUID } from 'class-validator';
+import { In, Repository } from 'typeorm';
 import {
   CreateWasteCategoryDto,
   UpdateWasteCategoryDto,
@@ -17,29 +23,68 @@ export class WasteCategoriesService {
 
   /** Público. Solo activas, ordenadas por nombre. */
   findAll(): Promise<WasteCategory[]> {
-    throw new NotImplementedException('TODO(Joshua)');
+    return this.categoryRepository.find({
+      where: { isActive: true },
+      order: { name: 'ASC' },
+    });
   }
 
   /** Busca por slug ('pilas') o por uuid. 404 si no existe. */
-  findOne(_term: string): Promise<WasteCategory> {
-    throw new NotImplementedException('TODO(Joshua)');
+  async findOne(term: string): Promise<WasteCategory> {
+    const category = await this.categoryRepository.findOneBy(
+      isUUID(term) ? { id: term } : { slug: term.toLowerCase() },
+    );
+    if (!category) {
+      throw new NotFoundException(`La categoría "${term}" no existe`);
+    }
+    return category;
   }
 
   /** Lo usan pickups y drop-offs para validar ids. 400 si alguno no existe. */
-  findByIds(_ids: string[]): Promise<WasteCategory[]> {
-    throw new NotImplementedException('TODO(Joshua)');
+  async findByIds(ids: string[]): Promise<WasteCategory[]> {
+    const uniqueIds = [...new Set(ids)];
+    if (uniqueIds.length === 0) return [];
+    const categories = await this.categoryRepository.findBy({
+      id: In(uniqueIds),
+      isActive: true,
+    });
+    if (categories.length !== uniqueIds.length) {
+      const found = new Set(categories.map((c) => c.id));
+      const missing = uniqueIds.filter((id) => !found.has(id));
+      throw new BadRequestException(
+        `Categorías inexistentes o inactivas: ${missing.join(', ')}`,
+      );
+    }
+    return categories;
   }
 
-  create(_dto: CreateWasteCategoryDto): Promise<WasteCategory> {
-    throw new NotImplementedException('TODO(Joshua)');
+  async create(dto: CreateWasteCategoryDto): Promise<WasteCategory> {
+    await this.assertSlugFree(dto.slug);
+    return this.categoryRepository.save(this.categoryRepository.create(dto));
   }
 
-  update(_id: string, _dto: UpdateWasteCategoryDto): Promise<WasteCategory> {
-    throw new NotImplementedException('TODO(Joshua)');
+  async update(
+    id: string,
+    dto: UpdateWasteCategoryDto,
+  ): Promise<WasteCategory> {
+    const category = await this.findOne(id);
+    if (dto.slug && dto.slug !== category.slug) {
+      await this.assertSlugFree(dto.slug);
+    }
+    Object.assign(category, dto);
+    return this.categoryRepository.save(category);
   }
 
   /** Soft delete: isActive = false (hay pickups que la referencian). */
-  remove(_id: string): Promise<void> {
-    throw new NotImplementedException('TODO(Joshua)');
+  async remove(id: string): Promise<void> {
+    const category = await this.findOne(id);
+    category.isActive = false;
+    await this.categoryRepository.save(category);
+  }
+
+  private async assertSlugFree(slug: string) {
+    if (await this.categoryRepository.existsBy({ slug })) {
+      throw new ConflictException(`Ya existe una categoría con slug "${slug}"`);
+    }
   }
 }
