@@ -56,6 +56,11 @@ Listo:
 | admin | `admin@ecopunto.co` | `Ecopunto123` |
 | operator | `operador@ecopunto.co` | `Ecopunto123` |
 | citizen | `camila@ecopunto.co` | `Ecopunto123` |
+| citizen con **2FA activo** | `dosfa@ecopunto.co` | `Ecopunto123` + código TOTP |
+| citizen **desactivado** (login → 401) | `inactivo@ecopunto.co` | `Ecopunto123` |
+
+> **2FA en la demo:** en Google Authenticator / Authy → *Agregar código* → *Ingresar clave de configuración* → `JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP` (tipo: basado en tiempo). Con eso tienen los códigos de `dosfa@ecopunto.co`.
+> El seed también crea 10 ciudadanos y un segundo operador para probar la paginación y los filtros de usuarios.
 
 ---
 
@@ -97,6 +102,10 @@ Importen `postman/ecopunto-api.postman_collection.json`. Orden: **Seed → Login
 | Tablas viejas / datos raros | `pnpm db:reset`, `pnpm start:dev`, `pnpm seed`. |
 
 ---
+
+## ☁️ Despliegue
+
+Render + GitHub Actions (pruebas → deploy hook → verificación de salud). Paso a paso: **[docs/DEPLOY.md](./docs/DEPLOY.md)**.
 
 ## 📋 Entrega (para completar al final)
 
