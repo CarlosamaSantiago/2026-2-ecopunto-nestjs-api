@@ -157,12 +157,124 @@ describe('Pickups (e2e)', () => {
         .expect(400);
     });
 
-    it('dirección que no es mía -> 404 (501 mientras Joshua implementa addresses)', async () => {
-      const res = await http
-        .post('/api/pickups')
-        .set(auth(camila))
-        .send(body());
-      expect([404, 501]).toContain(res.status);
+    describe('con direcciones y categorías reales', () => {
+      let addressId: string;
+      let addressLine: string;
+      let pilasId: string;
+      let aceiteId: string;
+      const valid = () => ({
+        ...body(),
+        addressId,
+        items: [
+          { categoryId: pilasId, quantity: 'ONE_BAG' },
+          { categoryId: aceiteId, quantity: 'TWO_THREE_BAGS' },
+        ],
+        notes: 'Dejar en portería',
+      });
+
+      beforeAll(async () => {
+        const addresses = await http
+          .get('/api/addresses')
+          .set(auth(camila))
+          .expect(200);
+        const main =
+          addresses.body.find((a: { isDefault: boolean }) => a.isDefault) ??
+          addresses.body[0];
+        addressId = main.id;
+        addressLine = main.line;
+
+        const categories = await http.get('/api/waste-categories').expect(200);
+        const bySlug = (slug: string) =>
+          categories.body.find((c: { slug: string }) => c.slug === slug).id;
+        pilasId = bySlug('pilas');
+        aceiteId = bySlug('aceite');
+      });
+
+      it('Camila agenda: 201 con dirección copiada, items, historial y notificación', async () => {
+        const res = await http
+          .post('/api/pickups')
+          .set(auth(camila))
+          .send(valid())
+          .expect(201);
+
+        expect(res.body).toMatchObject({
+          status: 'SCHEDULED',
+          addressLine,
+          fee: 10000,
+          pointsAwarded: 0,
+          notes: 'Dejar en portería',
+        });
+        expect(res.body.items).toHaveLength(2);
+        expect(res.body.statusHistory).toHaveLength(1);
+
+        const notifs = await http
+          .get('/api/notifications')
+          .set(auth(camila))
+          .expect(200);
+        expect(notifs.body.data[0]).toMatchObject({
+          type: 'PICKUP_STATUS',
+          title: 'Recolección agendada',
+          data: { pickupId: res.body.id },
+        });
+
+        // La cancela para no alterar el resto del flujo
+        const cancel = await http
+          .patch(`/api/pickups/${res.body.id}/cancel`)
+          .set(auth(camila))
+          .expect(200);
+        expect(cancel.body.status).toBe('CANCELLED');
+      });
+
+      it('se puede agendar para hoy', async () => {
+        const res = await http
+          .post('/api/pickups')
+          .set(auth(camila))
+          .send({ ...valid(), scheduledDate: todayInCali() })
+          .expect(201);
+        await http
+          .patch(`/api/pickups/${res.body.id}/cancel`)
+          .set(auth(admin))
+          .expect(200);
+      });
+
+      it('fecha en el pasado -> 400', async () => {
+        await http
+          .post('/api/pickups')
+          .set(auth(camila))
+          .send({ ...valid(), scheduledDate: addDays(todayInCali(), -1) })
+          .expect(400);
+      });
+
+      it('en la dirección de otra persona -> 404', async () => {
+        await http
+          .post('/api/pickups')
+          .set(auth(stranger))
+          .send(valid())
+          .expect(404);
+      });
+
+      it('categoría inexistente -> 400', async () => {
+        await http
+          .post('/api/pickups')
+          .set(auth(camila))
+          .send({ ...valid(), items: body().items })
+          .expect(400);
+      });
+
+      it('categoría repetida -> 400', async () => {
+        const res = await http
+          .post('/api/pickups')
+          .set(auth(camila))
+          .send({
+            ...valid(),
+            items: [
+              { categoryId: pilasId, quantity: 'ONE_BAG' },
+              { categoryId: pilasId, quantity: 'MORE_THAN_THREE' },
+            ],
+          })
+          .expect(400);
+        expect(res.body.message).toMatch(/No repitas una categoría/);
+      });
     });
   });
 
