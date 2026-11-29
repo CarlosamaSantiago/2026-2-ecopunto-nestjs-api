@@ -19,15 +19,17 @@ import { generateRedemptionCode, RewardsService } from './rewards.service.js';
 
 describe('RewardsService', () => {
   let service: RewardsService;
-  const user = { id: 'u1', ecoPoints: 0 } as User;
+  // Objetos planos (no instancias) para poder hacer spread sin perder tipos.
+  const baseUser = { id: 'u1', ecoPoints: 0 };
+  const user = baseUser as User;
 
   const reward = {
     id: 'r1',
     title: '10% en supermercado',
     cost: 500,
-    stock: 3,
+    stock: 3 as number | null,
     isActive: true,
-  } as Reward;
+  };
 
   const rewardRepository = {
     find: vi.fn(),
@@ -295,7 +297,7 @@ describe('RewardsService', () => {
       redemptionRepository.count.mockResolvedValue(0);
 
       const summary = await service.getSummary({
-        ...user,
+        ...baseUser,
         ecoPoints: 7,
       } as User);
       expect(summary.ecoPoints).toBe(7);
