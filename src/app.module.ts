@@ -30,7 +30,11 @@ import { WasteCategoriesModule } from './waste-categories/waste-categories.modul
       useFactory: typeOrmConfigFactory,
     }),
     // Rate limit global: 100 requests por minuto por IP.
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    // En los e2e (NODE_ENV=test) se apaga: todas las suites suman cientos de requests.
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 100 }],
+      skipIf: () => process.env.NODE_ENV === 'test',
+    }),
 
     AuthModule,
     UsersModule,

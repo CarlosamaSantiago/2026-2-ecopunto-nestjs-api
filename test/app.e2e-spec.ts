@@ -104,8 +104,7 @@ describe('EcoPunto API (e2e)', () => {
       const res = await request(app.getHttpServer())
         .get('/api/users')
         .set('Authorization', `Bearer ${adminToken}`);
-      // 501 mientras Santiago implementa findAll; luego cambiar a .expect(200)
-      expect([200, 501]).toContain(res.status);
+      expect(res.status).toBe(200);
     });
   });
 });

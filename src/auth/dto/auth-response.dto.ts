@@ -19,3 +19,19 @@ export class AuthResponseDto {
   @ApiPropertyOptional() requiresTwoFactor?: boolean;
   @ApiPropertyOptional() tempToken?: string;
 }
+
+export class TwoFactorSetupResponse {
+  @ApiProperty({
+    example: 'otpauth://totp/EcoPunto:camila%40ecopunto.co?secret=...',
+  })
+  otpauthUrl: string;
+
+  @ApiProperty({ description: 'Imagen PNG en base64 para <img src=...>' })
+  qrCodeDataUrl: string;
+
+  @ApiProperty({
+    example: 'JBSWY3DPEHPK3PXP',
+    description: 'Para escribirlo a mano si no se puede escanear el QR',
+  })
+  secret: string;
+}

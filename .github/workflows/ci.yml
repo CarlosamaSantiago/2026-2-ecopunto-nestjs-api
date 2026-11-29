@@ -59,11 +59,32 @@ jobs:
       - name: Compilar
         run: pnpm build
 
-  # TODO(Santiago): job de despliegue automático cuando el push es a main.
-  # Ver docs/DEPLOY.md. Ejemplo con Render (deploy hook):
-  # deploy:
-  #   needs: test
-  #   if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+  # Despliegue continuo: solo con push a main y solo si TODO lo anterior pasó.
+  # Requiere el secret RENDER_DEPLOY_HOOK_URL (ver docs/DEPLOY.md).
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Disparar despliegue en Render
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::warning::Falta el secret RENDER_DEPLOY_HOOK_URL: no se desplegó (ver docs/DEPLOY.md)"
+            exit 0
+          fi
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
+          echo "Despliegue solicitado a Render ✅"
+
+      - name: Esperar y verificar /api/health
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then echo "Sin variable API_URL: se omite la verificación"; exit 0; fi
+          for i in $(seq 1 30); do
+            if curl -fsS "$API_URL/api/health" | grep -q '"database":"up"'; then echo "API arriba ✅"; exit 0; fi
+            sleep 20
+          done
+          echo "::error::El API no respondió /api/health en 10 minutos"; exit 1
