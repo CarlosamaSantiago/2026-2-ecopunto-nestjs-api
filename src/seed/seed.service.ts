@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import bcrypt from 'bcryptjs';
 import { DataSource, EntityManager } from 'typeorm';
 import { Address } from '../addresses/entities/address.entity.js';
+import { CollectionPoint } from '../collection-points/entities/collection-point.entity.js';
 import { Notification } from '../notifications/entities/notification.entity.js';
 import { NotificationType } from '../notifications/enums/notification-type.enum.js';
 import { Pickup } from '../pickups/entities/pickup.entity.js';
@@ -21,7 +22,9 @@ import {
   SEED_FALLBACK_ADDRESS_LINE,
   SEED_PASSWORD,
   SEED_WELCOME_BONUS,
+  seedCamilaAddresses,
   seedCategories,
+  seedCollectionPoints,
   seedRewards,
   seedUsers,
 } from './data/seed.data.js';
@@ -44,8 +47,9 @@ export class SeedService {
       const users = await this.seedUsers(manager);
       const categories = await this.seedCategories(manager);
 
-      // TODO(Joshua): await this.seedCollectionPoints(manager, categories, users)
-      // (debe ir ANTES de seedPickupsDemo para que use la dirección de Camila)
+      // ANTES de seedPickupsDemo: la demo usa la dirección de Camila
+      await this.seedCollectionPoints(manager, categories, users);
+      await this.seedAddresses(manager, users);
 
       await this.seedRewards(manager);
       await this.seedPickupsDemo(manager, users, categories);
@@ -82,6 +86,35 @@ export class SeedService {
       manager.create(WasteCategory, c),
     );
     return manager.save(categories);
+  }
+
+  // ---------- 👤 Joshua: puntos de recolección y direcciones ----------
+
+  private seedCollectionPoints(
+    manager: EntityManager,
+    categories: WasteCategory[],
+    users: User[],
+  ) {
+    const points = seedCollectionPoints.map(
+      ({ categories: slugs, operatorEmail, ...data }) =>
+        manager.create(CollectionPoint, {
+          ...data,
+          categories: categories.filter((c) => slugs.includes(c.slug)),
+          operator: operatorEmail
+            ? users.find((u) => u.email === operatorEmail)
+            : null,
+        }),
+    );
+    return manager.save(points);
+  }
+
+  private seedAddresses(manager: EntityManager, users: User[]) {
+    const camila = users.find((u) => u.email === 'camila@ecopunto.co')!;
+    return manager.save(
+      seedCamilaAddresses.map((a) =>
+        manager.create(Address, { ...a, user: camila }),
+      ),
+    );
   }
 
   // ---------- 👤 María José: recompensas, recolecciones y notificaciones ----------
