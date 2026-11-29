@@ -60,7 +60,9 @@ export class UsersService {
 
   /** El propio usuario edita su nombre y teléfono. */
   async updateProfile(user: User, dto: UpdateProfileDto): Promise<User> {
-    const changes: Partial<User> = {};
+    // Tipo explícito: Partial<User> choca con los tipos recursivos de TypeORM
+    // según el orden en que TS resuelve las entidades.
+    const changes: Partial<Pick<User, 'fullName' | 'phone'>> = {};
     if (dto.fullName !== undefined) changes.fullName = dto.fullName.trim();
     if (dto.phone !== undefined) changes.phone = dto.phone.trim() || null;
 
