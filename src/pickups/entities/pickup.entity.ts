@@ -26,6 +26,7 @@ export class Pickup extends BaseEntity {
   addressLine: string;
 
   /** Reciclador / operador asignado. */
+  @ApiPropertyOptional({ type: () => User, nullable: true })
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
   operator?: Relation<User> | null;
 
@@ -53,12 +54,17 @@ export class Pickup extends BaseEntity {
   @Column('int', { default: 0 })
   pointsAwarded: number;
 
+  @ApiProperty({ type: () => [PickupItem] })
   @OneToMany(() => PickupItem, (item) => item.pickup, {
     cascade: true,
     eager: true,
   })
   items: Relation<PickupItem[]>;
 
+  @ApiPropertyOptional({
+    type: () => [PickupStatusLog],
+    description: 'Línea de tiempo (solo en el detalle), ordenada por fecha',
+  })
   @OneToMany(() => PickupStatusLog, (log) => log.pickup, { cascade: true })
   statusHistory?: Relation<PickupStatusLog[]>;
 }

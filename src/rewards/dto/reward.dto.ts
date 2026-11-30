@@ -48,3 +48,40 @@ export class CreateRewardDto {
 }
 
 export class UpdateRewardDto extends PartialType(CreateRewardDto) {}
+
+// ---------- Respuestas (solo documentación Swagger) ----------
+
+export class EcoLevelDto {
+  @ApiProperty({ example: 'Guardián verde' }) name: string;
+  @ApiPropertyOptional({ example: 'Héroe del planeta', nullable: true })
+  next: string | null;
+  @ApiProperty({ example: 250 }) pointsToNext: number;
+}
+
+export class EcoImpactDto {
+  @ApiProperty({ example: 20, description: 'Pilas recicladas' })
+  batteries: number;
+  @ApiProperty({ example: 3, description: 'Litros de aceite' })
+  oilLiters: number;
+  @ApiProperty({ example: 2, description: 'Aparatos electrónicos' })
+  electronics: number;
+  @ApiProperty({ example: 120000, description: 'oilLiters × 40.000' })
+  waterProtectedLiters: number;
+}
+
+export class EcoStatsDto {
+  @ApiProperty({ example: 1, description: 'Recolecciones entregadas' })
+  pickups: number;
+  @ApiProperty({ example: 2, description: 'Puntos distintos visitados' })
+  pointsVisited: number;
+  @ApiProperty({ example: 1, description: 'Cupones canjeados' })
+  coupons: number;
+}
+
+/** GET /rewards/me — pantalla "Mis recompensas". */
+export class RewardsSummaryDto {
+  @ApiProperty({ example: 1250 }) ecoPoints: number;
+  @ApiProperty({ type: EcoLevelDto }) level: EcoLevelDto;
+  @ApiProperty({ type: EcoImpactDto }) impact: EcoImpactDto;
+  @ApiProperty({ type: EcoStatsDto }) stats: EcoStatsDto;
+}
