@@ -292,4 +292,53 @@ describe('Rewards & Notifications (e2e)', () => {
       expect(count.body.unread).toBe(0);
     });
   });
+  describe('entregas en punto (drop-offs de Joshua)', () => {
+    it('una entrega en punto suma EcoPuntos e impacto en "Mis recompensas"', async () => {
+      const before = await http
+        .get('/api/rewards/me')
+        .set(auth(camila))
+        .expect(200);
+
+      const categories = await http.get('/api/waste-categories').expect(200);
+      const pilas = categories.body.find(
+        (c: { slug: string }) => c.slug === 'pilas',
+      );
+      const points = await http
+        .get('/api/collection-points?category=pilas&limit=1')
+        .expect(200);
+
+      await http
+        .post(`/api/collection-points/${points.body.data[0].id}/drop-offs`)
+        .set(auth(admin))
+        .send({
+          userEmail: 'camila@ecopunto.co',
+          categoryId: pilas.id,
+          quantity: 5,
+        })
+        .expect(201);
+
+      const after = await http
+        .get('/api/rewards/me')
+        .set(auth(camila))
+        .expect(200);
+      expect(after.body.ecoPoints).toBe(
+        before.body.ecoPoints + pilas.pointsReward,
+      );
+      expect(after.body.impact.batteries).toBe(
+        before.body.impact.batteries + 5,
+      );
+      expect(after.body.stats.pointsVisited).toBe(
+        before.body.stats.pointsVisited + 1,
+      );
+
+      const txs = await http
+        .get('/api/rewards/me/transactions')
+        .set(auth(camila))
+        .expect(200);
+      expect(txs.body.data[0]).toMatchObject({
+        type: 'DROP_OFF',
+        amount: pilas.pointsReward,
+      });
+    });
+  });
 });
