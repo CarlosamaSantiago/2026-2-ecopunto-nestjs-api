@@ -117,6 +117,14 @@ describe('Pickups (e2e)', () => {
       expect(op.body.meta.total).toBe(2);
       const ad = await http.get('/api/pickups').set(auth(admin)).expect(200);
       expect(ad.body.meta.total).toBeGreaterThanOrEqual(2);
+      // cada recolección dice de quién es (sin datos sensibles)
+      const owner = ad.body.data[0].user;
+      expect(owner).toMatchObject({
+        fullName: expect.any(String),
+        email: expect.any(String),
+      });
+      expect(owner.password).toBeUndefined();
+      expect(owner.tokenVersion).toBeUndefined();
     });
   });
 
