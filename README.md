@@ -105,8 +105,32 @@ Importen `postman/ecopunto-api.postman_collection.json`. Orden: **Seed → Login
 
 Railway (API + Postgres) + GitHub Actions (pruebas → `railway up` → verificación de salud). Paso a paso: **[docs/DEPLOY.md](./docs/DEPLOY.md)**.
 
-## 📋 Entrega (para completar al final)
+## 📋 Entrega
 
-- **URL del API desplegado:** _pendiente_
-- **URL de Swagger en la nube:** _pendiente_
-- **Funcionalidades no alcanzadas / dificultades:** _pendiente_
+- **URL del API desplegado:** _pendiente_ (despliegue en Railway: [docs/DEPLOY.md](./docs/DEPLOY.md)).
+- **URL de Swagger en la nube:** _pendiente_ (la misma URL + `/api/docs`).
+- **Front que lo consume:** [`2026-2-ecopunto-nextjs-web`](https://github.com/CarlosamaSantiago/2026-2-ecopunto-nextjs-web), desplegado en https://2026-2-ecopunto-nextjs-web.vercel.app
+- **Colección de Postman:** [`postman/`](./postman).
+- **Informe:** se entrega en Intu.
+
+### Estado de las pruebas (1 de diciembre, sobre `main`)
+
+| Verificación | Resultado |
+|---|---|
+| `pnpm lint` · `pnpm typecheck` | sin errores |
+| `pnpm test:cov` (Vitest, 22 archivos) | 183 pruebas en verde · cobertura 89 % de líneas (umbral exigido: 80 %) |
+| `pnpm test:e2e` (Supertest + Postgres, 7 archivos) | 99 pruebas en verde |
+
+### Funcionalidades no alcanzadas
+
+- **Verificación en dos pasos (2FA).** Se implementó con TOTP, pero el equipo decidió retirarla antes de la entrega; la autenticación queda con JWT y logout con `tokenVersion`.
+- **"Mis puntos" del operador.** No hay un endpoint que devuelva los puntos de un operador; el front muestra todos y el backend responde 403 si el operador elige uno que no opera.
+- **Notificaciones en tiempo real.** Las notificaciones se guardan y se consultan (`GET /notifications`, `GET /notifications/unread-count`), pero no hay WebSockets ni push: el cliente las ve cuando vuelve a pedirlas.
+
+### Dificultades encontradas
+
+- **NestJS 12 en ESM.** Los imports relativos llevan `.js` y las relaciones entre entidades necesitan `Relation<T>`; sin eso, los imports circulares rompían el arranque.
+- **Transacciones entre módulos.** Entregar una recolección cambia su estado, suma EcoPuntos y crea una notificación. Para que todo se revierta si algo falla, `EcoPointsService.award()` y `NotificationsService.notify()` reciben el `EntityManager` de la transacción de quien los llama.
+- **El recomendador `nearby`.** Calcular la distancia (Haversine) en SQL, filtrar por radio y ordenar "verificados primero" con `LIMIT` daba resultados incompletos al hacer join con las categorías; lo resolvimos en dos pasos: primero los ids ordenados y luego los puntos con sus categorías.
+- **Zona horaria.** El servidor puede correr en UTC, pero los horarios de los puntos y las fechas de las recolecciones están en hora de Cali; se calcula todo con `America/Bogota`.
+- **Trabajo en paralelo.** Los services compartidos respondían `501` hasta que su dueño los implementaba, y en las pruebas se mockeaban con `vi.fn()`, así que nadie quedó bloqueado; al final hubo que integrar varias ramas y probarlas juntas.
