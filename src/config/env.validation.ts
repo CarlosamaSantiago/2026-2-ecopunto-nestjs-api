@@ -45,7 +45,7 @@ class EnvironmentVariables {
   @IsBooleanString()
   DB_SYNC?: string;
 
-  /** "true" cuando la BD en la nube exige SSL (Render, Neon, Supabase...). */
+  /** "true" cuando la BD en la nube exige SSL (Neon, Supabase...). En Railway: false. */
   @IsOptional()
   @IsBooleanString()
   DB_SSL?: string;

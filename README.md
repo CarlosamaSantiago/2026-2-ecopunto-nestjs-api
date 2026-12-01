@@ -105,7 +105,7 @@ Importen `postman/ecopunto-api.postman_collection.json`. Orden: **Seed → Login
 
 ## ☁️ Despliegue
 
-Render + GitHub Actions (pruebas → deploy hook → verificación de salud). Paso a paso: **[docs/DEPLOY.md](./docs/DEPLOY.md)**.
+Railway (API + Postgres) + GitHub Actions (pruebas → `railway up` → verificación de salud). Paso a paso: **[docs/DEPLOY.md](./docs/DEPLOY.md)**.
 
 ## 📋 Entrega (para completar al final)
 

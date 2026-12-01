@@ -3,6 +3,7 @@ name: CI
 # Corre en cada push y en cada Pull Request hacia main/develop.
 # Si falla, NO se hace merge (configurar branch protection en GitHub).
 on:
+  workflow_dispatch: # botón "Run workflow" en Actions (sirve para desplegar sin hacer commit)
   push:
     branches: [main, develop]
   pull_request:
@@ -59,32 +60,38 @@ jobs:
       - name: Compilar
         run: pnpm build
 
-  # Despliegue continuo: solo con push a main y solo si TODO lo anterior pasó.
-  # Requiere el secret RENDER_DEPLOY_HOOK_URL (ver docs/DEPLOY.md).
+  # Despliegue continuo en Railway: solo en main (push o ejecución manual) y solo si
+  # TODO lo anterior pasó. Requiere el secret RAILWAY_TOKEN (project token) y las
+  # variables RAILWAY_SERVICE y API_URL (ver docs/DEPLOY.md).
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - name: Disparar despliegue en Render
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Desplegar en Railway
         env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE }}
         run: |
-          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
-            echo "::warning::Falta el secret RENDER_DEPLOY_HOOK_URL: no se desplegó (ver docs/DEPLOY.md)"
+          if [ -z "$RAILWAY_TOKEN" ]; then
+            echo "::warning::Falta el secret RAILWAY_TOKEN: no se desplegó (ver docs/DEPLOY.md)"
             exit 0
           fi
-          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
-          echo "Despliegue solicitado a Render ✅"
+          npm install -g @railway/cli
+          # --ci: sube el código, muestra el log del build y termina (falla si el build falla)
+          railway up --service "${RAILWAY_SERVICE:-ecopunto-api}" --ci
 
-      - name: Esperar y verificar /api/health
+      - name: Verificar /api/health
         env:
           API_URL: ${{ vars.API_URL }}
         run: |
           if [ -z "$API_URL" ]; then echo "Sin variable API_URL: se omite la verificación"; exit 0; fi
           for i in $(seq 1 30); do
             if curl -fsS "$API_URL/api/health" | grep -q '"database":"up"'; then echo "API arriba ✅"; exit 0; fi
-            sleep 20
+            sleep 10
           done
-          echo "::error::El API no respondió /api/health en 10 minutos"; exit 1
+          echo "::error::El API no respondió /api/health en 5 minutos"; exit 1
