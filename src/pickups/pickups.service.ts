@@ -155,7 +155,8 @@ export class PickupsService {
 
     const [data, total] = await this.pickupRepository.findAndCount({
       where,
-      relations: { operator: true },
+      // user: admin y operador necesitan saber de quién es cada recolección
+      relations: { operator: true, user: true },
       order: { scheduledDate: 'DESC', createdAt: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
