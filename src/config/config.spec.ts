@@ -26,6 +26,14 @@ describe('validateEnv', () => {
     );
     expect(() => validateEnv({})).toThrow(/Variables de entorno inválidas/);
   });
+
+  it('rechaza DB_* vacías (referencia de Railway sin resolver)', () => {
+    expect(() => validateEnv({ ...validEnv, DB_HOST: '' })).toThrow(/DB_HOST/);
+    expect(() => validateEnv({ ...validEnv, DB_PORT: '' })).toThrow(/DB_PORT/);
+    expect(() => validateEnv({ ...validEnv, DB_PASSWORD: '' })).toThrow(
+      /DB_PASSWORD/,
+    );
+  });
 });
 
 describe('typeOrmConfigFactory', () => {

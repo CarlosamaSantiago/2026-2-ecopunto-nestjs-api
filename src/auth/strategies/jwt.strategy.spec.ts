@@ -1,4 +1,3 @@
-import { UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Repository } from 'typeorm';
 import { User } from '../../users/entities/user.entity.js';
@@ -19,7 +18,6 @@ describe('JwtStrategy.validate', () => {
     fullName: 'A',
     roles: [ValidRoles.citizen],
     tv: 0,
-    purpose: 'access',
     ...o,
   });
   const dbUser = (o: Partial<User> = {}) => ({
@@ -36,12 +34,6 @@ describe('JwtStrategy.validate', () => {
     const user = await strategy.validate(payload());
     expect(user.id).toBe('u1');
     expect(user.tokenVersion).toBeUndefined();
-  });
-
-  it('rechaza tokens temporales de 2FA', async () => {
-    await expect(
-      strategy.validate(payload({ purpose: '2fa' })),
-    ).rejects.toThrow(UnauthorizedException);
   });
 
   it('rechaza usuario inexistente, inactivo o con sesión cerrada (logout)', async () => {

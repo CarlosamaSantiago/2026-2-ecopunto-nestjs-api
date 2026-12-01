@@ -45,14 +45,6 @@ export class User extends BaseEntity {
   @Column('int', { default: 0 })
   ecoPoints: number;
 
-  // ---------- 2FA (TOTP) ----------
-  @ApiProperty()
-  @Column('bool', { default: false })
-  twoFactorEnabled: boolean;
-
-  @Column('text', { nullable: true, select: false })
-  twoFactorSecret?: string | null;
-
   /**
    * Se incrementa en cada logout. El JWT lleva la versión con la que se firmó;
    * si no coincide, el token queda invalidado (logout real sin lista negra).
