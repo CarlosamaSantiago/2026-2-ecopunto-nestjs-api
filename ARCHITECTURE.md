@@ -27,7 +27,7 @@ flowchart LR
 | Paquetes | **pnpm** (`packageManager` en package.json) | Mismo que usamos en clase; npm 10 falla con Vite 8 |
 | Framework | NestJS 12 (**ESM**) | Generado con `nest new` oficial |
 | ORM / BD | TypeORM 1.x + PostgreSQL 16 (Docker) | Lo pide el taller |
-| Auth | JWT (`@nestjs/jwt` + `passport-jwt`) + 2FA TOTP (`otplib` + `qrcode`) | El taller pide JWT **y** 2FA |
+| Auth | JWT (`@nestjs/jwt` + `passport-jwt`) | Lo pide el taller (el docente confirmó que el 2FA es opcional) |
 | Hash | `bcryptjs` | JS puro: no compila nada nativo (Windows feliz) |
 | Validación | `class-validator` + `ValidationPipe` global | `whitelist` + `forbidNonWhitelisted` |
 | Docs | Swagger en `/api/docs` | Lo pide el taller |
@@ -48,7 +48,7 @@ src/
 │   ├── entities/base.entity.ts        # id uuid + createdAt + updatedAt
 │   ├── interfaces/paginated.interface.ts
 │   └── utils/geo.util.ts              # haversine (JS y SQL)
-├── auth/        👤 Santiago   # login, register, JWT, 2FA, logout, guards, decorators
+├── auth/        👤 Santiago   # login, register, JWT, logout, guards, decorators
 ├── users/       👤 Santiago   # entidad User, roles, administración de usuarios
 ├── seed/        👤 Santiago   # POST /api/seed (cada quien agrega sus datos)
 ├── waste-categories/  👤 Joshua      # pilas, electrónicos, aceite
@@ -176,7 +176,7 @@ HTTP → helmet/CORS → ThrottlerGuard → AuthGuard('jwt') → JwtStrategy.val
 Payload (`auth/interfaces/jwt-payload.interface.ts`):
 
 ```json
-{ "id": "uuid", "email": "...", "fullName": "...", "roles": ["citizen"], "tv": 0, "purpose": "access" }
+{ "id": "uuid", "email": "...", "fullName": "...", "roles": ["citizen"], "tv": 0 }
 ```
 
 - `roles` va en el token para que el front muestre/oculte cosas. **La validación real siempre es del backend** (`UserRoleGuard` lee los roles de la BD vía `JwtStrategy`).
@@ -201,25 +201,6 @@ findMine(@GetUser('id') userId: string) {}
 | `admin` | todo + usuarios/roles, categorías, puntos, sello de verificado, cupones, asignar operador |
 
 Los roles se asignan con `PATCH /api/users/:id/roles` (solo admin): el "mecanismo de administración" que pide el taller.
-
-### 2FA (TOTP)
-
-```mermaid
-sequenceDiagram
-  participant U as Usuario
-  participant API
-  U->>API: POST /auth/2fa/setup (con token)
-  API-->>U: { otpauthUrl, qrCodeDataUrl }
-  U->>API: POST /auth/2fa/enable { code }
-  API-->>U: { enabled: true }
-  Note over U,API: Próximo login
-  U->>API: POST /auth/login { email, password }
-  API-->>U: { requiresTwoFactor: true, tempToken (5 min, purpose "2fa") }
-  U->>API: POST /auth/2fa/verify { tempToken, code }
-  API-->>U: { user, token }
-```
-
-El `tempToken` tiene `purpose: "2fa"` y `JwtStrategy` lo rechaza en cualquier ruta normal.
 
 ## 8. Convenciones (léanlas, nos ahorran peleas)
 
@@ -255,10 +236,8 @@ Base: `http://localhost:4000/api` · Swagger: `http://localhost:4000/api/docs`
 |---|---|---|---|
 | POST | `/auth/register` | público | Santiago |
 | POST | `/auth/login` | público | Santiago |
-| POST | `/auth/2fa/verify` | público (tempToken) | Santiago |
 | GET | `/auth/me` | auth | Santiago |
 | POST | `/auth/logout` | auth | Santiago |
-| POST | `/auth/2fa/setup` · `/enable` · `/disable` | auth | Santiago |
 | GET | `/users` | admin | Santiago |
 | GET | `/users/:id` | admin | Santiago |
 | PATCH | `/users/me` | auth | Santiago |

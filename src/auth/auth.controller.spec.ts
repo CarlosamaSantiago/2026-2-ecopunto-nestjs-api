@@ -9,11 +9,7 @@ describe('AuthController', () => {
   const service = {
     register: vi.fn(() => 'register'),
     login: vi.fn(() => 'login'),
-    verifyTwoFactor: vi.fn(() => 'verify'),
     logout: vi.fn(() => 'logout'),
-    setupTwoFactor: vi.fn(() => 'setup'),
-    enableTwoFactor: vi.fn(() => 'enable'),
-    disableTwoFactor: vi.fn(() => 'disable'),
   };
   const user = { id: 'u1' } as User;
 
@@ -29,17 +25,7 @@ describe('AuthController', () => {
     const creds = { email: 'a@a.co', password: 'x' };
     expect(controller.register({ ...creds, fullName: 'A' })).toBe('register');
     expect(controller.login(creds)).toBe('login');
-    expect(controller.verifyTwoFactor({ tempToken: 't', code: '123456' })).toBe(
-      'verify',
-    );
     expect(controller.me(user)).toBe(user);
     expect(controller.logout(user)).toBe('logout');
-    expect(controller.setupTwoFactor(user)).toBe('setup');
-    expect(controller.enableTwoFactor(user, { code: '123456' })).toBe('enable');
-    expect(service.enableTwoFactor).toHaveBeenCalledWith(user, '123456');
-    expect(controller.disableTwoFactor(user, { code: '654321' })).toBe(
-      'disable',
-    );
-    expect(service.disableTwoFactor).toHaveBeenCalledWith(user, '654321');
   });
 });

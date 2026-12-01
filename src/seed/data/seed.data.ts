@@ -6,14 +6,6 @@ import { ValidRoles } from '../../users/enums/valid-roles.enum.js';
  */
 export const SEED_PASSWORD = 'Ecopunto123';
 
-/**
- * Secreto TOTP FIJO del usuario demo con 2FA (dosfa@ecopunto.co).
- * Para la sustentación: agréguenlo a Google Authenticator como "clave de
- * configuración" y tendrán los códigos. Los e2e lo usan para generar códigos.
- * ⚠️ Solo para datos de prueba: nunca un secreto fijo en usuarios reales.
- */
-export const SEED_2FA_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
-
 /** Ciudadanos extra para que el listado de usuarios del admin tenga varias páginas. */
 const demoCitizens = [
   'Andrés Mejía',
@@ -57,13 +49,6 @@ export const seedUsers = [
     fullName: 'Operador Unicentro',
     email: 'operador2@ecopunto.co',
     roles: [ValidRoles.operator],
-  },
-  {
-    fullName: 'Usuario con 2FA',
-    email: 'dosfa@ecopunto.co',
-    roles: [ValidRoles.citizen],
-    twoFactorEnabled: true,
-    twoFactorSecret: SEED_2FA_SECRET,
   },
   {
     fullName: 'Cuenta Desactivada',

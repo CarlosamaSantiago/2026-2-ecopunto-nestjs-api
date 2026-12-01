@@ -1,13 +1,11 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { generate } from 'otplib';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import { SEED_2FA_SECRET } from '../src/seed/data/seed.data.js';
 import { setupApp } from '../src/setup-app.js';
 
-/** 👤 Santiago — Autenticación: login, 2FA (TOTP) y logout real. */
+/** 👤 Santiago — Autenticación: login, rutas protegidas y logout real. */
 describe('Auth (e2e)', () => {
   let app: INestApplication<App>;
   const http = () => request(app.getHttpServer());
@@ -28,91 +26,36 @@ describe('Auth (e2e)', () => {
     await app.close();
   });
 
-  describe('login con 2FA (usuario del seed dosfa@ecopunto.co)', () => {
-    it('el login pide el segundo paso y el tempToken no sirve en rutas normales', async () => {
-      const res = await login('dosfa@ecopunto.co').expect(200);
+  describe('login', () => {
+    it('credenciales correctas -> usuario + JWT que abre rutas protegidas', async () => {
+      const res = await login('camila@ecopunto.co').expect(200);
       expect(res.body).toEqual({
-        requiresTwoFactor: true,
-        tempToken: expect.any(String),
+        user: expect.objectContaining({
+          email: 'camila@ecopunto.co',
+          roles: ['citizen'],
+        }),
+        token: expect.any(String),
       });
-
-      await http()
-        .get('/api/auth/me')
-        .set('Authorization', `Bearer ${res.body.tempToken}`)
-        .expect(401);
-    });
-
-    it('código incorrecto -> 401; código correcto -> sesión', async () => {
-      const { body } = await login('dosfa@ecopunto.co');
-
-      const bad = await http()
-        .post('/api/auth/2fa/verify')
-        .send({ tempToken: body.tempToken, code: '000000' })
-        .expect(401);
-      expect(bad.body.message).toBe('Código de verificación incorrecto');
-
-      const ok = await http()
-        .post('/api/auth/2fa/verify')
-        .send({
-          tempToken: body.tempToken,
-          code: await generate({ secret: SEED_2FA_SECRET }),
-        })
-        .expect(200);
-      expect(ok.body.user.email).toBe('dosfa@ecopunto.co');
 
       const me = await http()
         .get('/api/auth/me')
-        .set('Authorization', `Bearer ${ok.body.token}`)
+        .set('Authorization', `Bearer ${res.body.token}`)
         .expect(200);
-      expect(me.body.twoFactorEnabled).toBe(true);
+      expect(me.body.email).toBe('camila@ecopunto.co');
+      expect(me.body.password).toBeUndefined();
     });
 
-    it('valida el formato del código (400)', async () => {
-      const { body } = await login('dosfa@ecopunto.co');
-      await http()
-        .post('/api/auth/2fa/verify')
-        .send({ tempToken: body.tempToken, code: '12ab' })
-        .expect(400);
+    it('contraseña incorrecta -> 401 con mensaje genérico', async () => {
+      const res = await login('camila@ecopunto.co', 'otra-clave').expect(401);
+      expect(res.body.message).toBe('Correo o contraseña incorrectos');
     });
-  });
 
-  describe('activar y desactivar 2FA', () => {
-    it('setup -> enable -> login en 2 pasos -> disable', async () => {
-      const token = (await login('camila@ecopunto.co')).body.token as string;
-      const auth = { Authorization: `Bearer ${token}` };
-
-      const setup = await http()
-        .post('/api/auth/2fa/setup')
-        .set(auth)
-        .expect(201);
-      expect(setup.body.qrCodeDataUrl).toMatch(/^data:image\/png;base64,/);
-      const secret = setup.body.secret as string;
-
+    it('sin token o con token inválido -> 401', async () => {
+      await http().get('/api/auth/me').expect(401);
       await http()
-        .post('/api/auth/2fa/enable')
-        .set(auth)
-        .send({ code: '000000' })
-        .expect(400);
-      await http()
-        .post('/api/auth/2fa/enable')
-        .set(auth)
-        .send({ code: await generate({ secret }) })
-        .expect(200, { enabled: true });
-
-      // Con 2FA activo no se puede generar otro QR
-      await http().post('/api/auth/2fa/setup').set(auth).expect(400);
-
-      const step1 = await login('camila@ecopunto.co').expect(200);
-      expect(step1.body.requiresTwoFactor).toBe(true);
-
-      await http()
-        .post('/api/auth/2fa/disable')
-        .set(auth)
-        .send({ code: await generate({ secret }) })
-        .expect(200, { enabled: false });
-
-      const again = await login('camila@ecopunto.co').expect(200);
-      expect(again.body.token).toBeDefined();
+        .get('/api/auth/me')
+        .set('Authorization', 'Bearer no-es-un-jwt')
+        .expect(401);
     });
   });
 

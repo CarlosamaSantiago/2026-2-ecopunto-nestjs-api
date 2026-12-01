@@ -48,7 +48,7 @@ describe('Users (e2e)', () => {
       expect(res.body.meta).toMatchObject({ page: 2, limit: 5 });
       expect(res.body.meta.total).toBeGreaterThanOrEqual(15);
       expect(res.body.data[0].password).toBeUndefined();
-      expect(res.body.data[0].twoFactorSecret).toBeUndefined();
+      expect(res.body.data[0].tokenVersion).toBeUndefined();
     });
 
     it('filtra por rol y busca por nombre o correo', async () => {
