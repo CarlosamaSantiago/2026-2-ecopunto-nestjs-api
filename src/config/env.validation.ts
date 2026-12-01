@@ -2,6 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import {
   IsBooleanString,
   IsIn,
+  IsNotEmpty,
   IsInt,
   IsOptional,
   IsString,
@@ -26,18 +27,35 @@ class EnvironmentVariables {
   PORT: number = 4000;
 
   @IsString()
+  @IsNotEmpty({
+    message: 'DB_HOST está vacía (¿la referencia de Railway resolvió?)',
+  })
   DB_HOST: string;
 
   @IsInt()
+  @Min(1, {
+    message:
+      'DB_PORT está vacía o es inválida (¿la referencia de Railway resolvió?)',
+  })
+  @Max(65535)
   DB_PORT: number;
 
   @IsString()
+  @IsNotEmpty({
+    message: 'DB_NAME está vacía (¿la referencia de Railway resolvió?)',
+  })
   DB_NAME: string;
 
   @IsString()
+  @IsNotEmpty({
+    message: 'DB_USERNAME está vacía (¿la referencia de Railway resolvió?)',
+  })
   DB_USERNAME: string;
 
   @IsString()
+  @IsNotEmpty({
+    message: 'DB_PASSWORD está vacía (¿la referencia de Railway resolvió?)',
+  })
   DB_PASSWORD: string;
 
   /** "true" solo en local. En producción se usa false. */
