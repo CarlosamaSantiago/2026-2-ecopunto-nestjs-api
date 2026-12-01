@@ -292,5 +292,5 @@ Base: `http://localhost:4000/api` · Swagger: `http://localhost:4000/api/docs`
 ## 10. Despliegue (15% del taller)
 
 - **CI**: `.github/workflows/ci.yml` corre lint, typecheck, unit + cobertura, e2e (con Postgres de servicio) y build en cada push/PR.
-- **CD**: Render (Web Service con el `Dockerfile` + Postgres de Render) con *deploy hook* disparado desde el job `deploy` del CI cuando hay push a `main`.
-- Variables de producción: las mismas de `.env.example` con `NODE_ENV=production`, `DB_SYNC=true` (no tenemos migraciones; para el alcance del curso está bien, pero en un proyecto real se usan migraciones), `DB_SSL=true`, `SEED_ENABLED=false` después de sembrar, `CORS_ORIGINS=<url del front>`.
+- **CD**: Railway (servicio construido con el `Dockerfile` + Postgres de Railway). El job `deploy` del CI corre `railway up` con un *project token* cuando hay push a `main`, y luego verifica `/api/health`.
+- Variables de producción: las mismas de `.env.example` con `NODE_ENV=production`, `DB_SYNC=true` (no tenemos migraciones; para el alcance del curso está bien, pero en un proyecto real se usan migraciones), `DB_SSL=false` (red privada de Railway), `SEED_ENABLED=false` después de sembrar y `CORS_ORIGINS=<url del front>`. Paso a paso en `docs/DEPLOY.md`.

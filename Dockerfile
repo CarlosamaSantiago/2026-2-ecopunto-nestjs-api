@@ -1,4 +1,4 @@
-# Imagen de producción (Render, Railway, Fly.io...). Local NO la necesitan.
+# Imagen de producción: Railway la detecta y la usa para construir. Local NO la necesitan.
 FROM node:22-alpine AS build
 WORKDIR /app
 RUN corepack enable
