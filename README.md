@@ -109,7 +109,7 @@ Railway (API + Postgres) + GitHub Actions (pruebas → `railway up` → verifica
 
 - **URL del API desplegado:** _pendiente_ (despliegue en Railway: [docs/DEPLOY.md](./docs/DEPLOY.md)).
 - **URL de Swagger en la nube:** _pendiente_ (la misma URL + `/api/docs`).
-- **Front que lo consume:** [`2026-2-ecopunto-nextjs-web`](https://github.com/CarlosamaSantiago/2026-2-ecopunto-nextjs-web).
+- **Front que lo consume:** [`2026-2-ecopunto-nextjs-web`](https://github.com/CarlosamaSantiago/2026-2-ecopunto-nextjs-web), desplegado en https://2026-2-ecopunto-nextjs-web.vercel.app
 - **Colección de Postman:** [`postman/`](./postman).
 - **Informe:** se entrega en Intu.
 
